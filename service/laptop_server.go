@@ -14,16 +14,104 @@ import (
 // LaptopServer implements pb.LaptopServiceServer
 type LaptopServer struct {
 	pb.UnimplementedLaptopServiceServer
-	store      LaptopStore
-	imageStore ImageStore
+	store       LaptopStore
+	imageStore  ImageStore
+	ratingStore RatingStore
 }
 
 // NewLaptopServer creates a new LaptopServer
-func NewLaptopServer(store LaptopStore, imageStore ImageStore) *LaptopServer {
+func NewLaptopServer(store LaptopStore, imageStore ImageStore, ratingStore RatingStore) *LaptopServer {
 	return &LaptopServer{
-		store:      store,
-		imageStore: imageStore,
+		store:       store,
+		imageStore:  imageStore,
+		ratingStore: ratingStore,
 	}
+}
+
+var (
+	laptopID string
+	count    uint32
+	sum      float64
+)
+
+// RateLaptop receives a stream of ratings and returns the average
+func (s *LaptopServer) RateLaptop(
+	stream pb.LaptopService_RateLaptopServer,
+) error {
+
+	for {
+		req, err := stream.Recv()
+		if err != nil {
+			return s.handleRateLaptopError(err, laptopID, count, sum, stream)
+		}
+
+		if err := validateScore(req.Score); err != nil {
+			return err
+		}
+
+		if err := validateLaptopID(&laptopID, req.LaptopId); err != nil {
+			return err
+		}
+
+		rating, err := s.ratingStore.Add(req.LaptopId, req.Score)
+		if err != nil {
+			return status.Errorf(codes.Internal, "cannot store rating")
+		}
+
+		count = uint32(rating.Count)
+		sum = rating.Sum
+	}
+}
+
+func validateScore(score float64) error {
+	if score < 0 || score > 5 {
+		return status.Errorf(
+			codes.InvalidArgument,
+			"score must be between 0 and 5",
+		)
+	}
+	return nil
+}
+
+func validateLaptopID(current *string, incoming string) error {
+	if *current == "" {
+		*current = incoming
+		return nil
+	}
+	if *current != incoming {
+		return status.Errorf(
+			codes.InvalidArgument,
+			"cannot rate multiple laptops in one stream",
+		)
+	}
+	return nil
+}
+
+func (s *LaptopServer) handleRateLaptopError(
+	err error,
+	laptopID string,
+	count uint32,
+	sum float64,
+	stream pb.LaptopService_RateLaptopServer,
+) error {
+
+	if err != io.EOF {
+		return status.Errorf(codes.Internal, "cannot receive rating: %v", err)
+	}
+
+	if count == 0 {
+		return stream.SendAndClose(&pb.RateLaptopResponse{
+			LaptopId:     laptopID,
+			RateCount:    0,
+			AverageScore: 0,
+		})
+	}
+
+	return stream.SendAndClose(&pb.RateLaptopResponse{
+		LaptopId:     laptopID,
+		RateCount:    count,
+		AverageScore: sum / float64(count),
+	})
 }
 
 var (

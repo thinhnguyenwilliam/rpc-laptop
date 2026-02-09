@@ -103,6 +103,49 @@ func main() {
 
 	// 3️⃣ Search laptops
 	searchLaptops(client)
+
+	// 4️⃣ Rate a laptop
+	rateLaptop(client, laptopIDs[0])
+}
+
+func rateLaptop(client pb.LaptopServiceClient, laptopID string) {
+	log.Println("⭐ rating laptop:", laptopID)
+
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+
+	stream, err := client.RateLaptop(ctx)
+	if err != nil {
+		log.Fatalf("cannot rate laptop: %v", err)
+	}
+
+	// example scores
+	scores := []float64{5, 4.5, 4, 5, 3.5}
+
+	for _, score := range scores {
+		err := stream.Send(&pb.RateLaptopRequest{
+			LaptopId: laptopID,
+			Score:    score,
+		})
+		if err != nil {
+			log.Fatalf("cannot send rating: %v", err)
+		}
+
+		log.Printf("➡️ sent score %.1f", score)
+	}
+
+	// close stream & receive response
+	resp, err := stream.CloseAndRecv()
+	if err != nil {
+		log.Fatalf("cannot receive rating response: %v", err)
+	}
+
+	log.Printf(
+		"⭐ rating result for %s → count=%d avg=%.2f",
+		resp.LaptopId,
+		resp.RateCount,
+		resp.AverageScore,
+	)
 }
 
 func newClientConn() *grpc.ClientConn {

@@ -21,6 +21,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	LaptopService_RateLaptop_FullMethodName   = "/processor.LaptopService/RateLaptop"
 	LaptopService_UploadImage_FullMethodName  = "/processor.LaptopService/UploadImage"
 	LaptopService_CreateLaptop_FullMethodName = "/processor.LaptopService/CreateLaptop"
 	LaptopService_SearchLaptop_FullMethodName = "/processor.LaptopService/SearchLaptop"
@@ -30,6 +31,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type LaptopServiceClient interface {
+	RateLaptop(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[RateLaptopRequest, RateLaptopResponse], error)
 	UploadImage(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadImageRequest, UploadImageResponse], error)
 	CreateLaptop(ctx context.Context, in *CreateLaptopRequest, opts ...grpc.CallOption) (*CreateLaptopResponse, error)
 	SearchLaptop(ctx context.Context, in *SearchLaptopRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SearchLaptopResponse], error)
@@ -43,9 +45,22 @@ func NewLaptopServiceClient(cc grpc.ClientConnInterface) LaptopServiceClient {
 	return &laptopServiceClient{cc}
 }
 
+func (c *laptopServiceClient) RateLaptop(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[RateLaptopRequest, RateLaptopResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &LaptopService_ServiceDesc.Streams[0], LaptopService_RateLaptop_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[RateLaptopRequest, RateLaptopResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type LaptopService_RateLaptopClient = grpc.ClientStreamingClient[RateLaptopRequest, RateLaptopResponse]
+
 func (c *laptopServiceClient) UploadImage(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadImageRequest, UploadImageResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &LaptopService_ServiceDesc.Streams[0], LaptopService_UploadImage_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &LaptopService_ServiceDesc.Streams[1], LaptopService_UploadImage_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +83,7 @@ func (c *laptopServiceClient) CreateLaptop(ctx context.Context, in *CreateLaptop
 
 func (c *laptopServiceClient) SearchLaptop(ctx context.Context, in *SearchLaptopRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[SearchLaptopResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &LaptopService_ServiceDesc.Streams[1], LaptopService_SearchLaptop_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &LaptopService_ServiceDesc.Streams[2], LaptopService_SearchLaptop_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +104,7 @@ type LaptopService_SearchLaptopClient = grpc.ServerStreamingClient[SearchLaptopR
 // All implementations must embed UnimplementedLaptopServiceServer
 // for forward compatibility.
 type LaptopServiceServer interface {
+	RateLaptop(grpc.ClientStreamingServer[RateLaptopRequest, RateLaptopResponse]) error
 	UploadImage(grpc.ClientStreamingServer[UploadImageRequest, UploadImageResponse]) error
 	CreateLaptop(context.Context, *CreateLaptopRequest) (*CreateLaptopResponse, error)
 	SearchLaptop(*SearchLaptopRequest, grpc.ServerStreamingServer[SearchLaptopResponse]) error
@@ -102,6 +118,9 @@ type LaptopServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedLaptopServiceServer struct{}
 
+func (UnimplementedLaptopServiceServer) RateLaptop(grpc.ClientStreamingServer[RateLaptopRequest, RateLaptopResponse]) error {
+	return status.Errorf(codes.Unimplemented, "method RateLaptop not implemented")
+}
 func (UnimplementedLaptopServiceServer) UploadImage(grpc.ClientStreamingServer[UploadImageRequest, UploadImageResponse]) error {
 	return status.Errorf(codes.Unimplemented, "method UploadImage not implemented")
 }
@@ -131,6 +150,13 @@ func RegisterLaptopServiceServer(s grpc.ServiceRegistrar, srv LaptopServiceServe
 	}
 	s.RegisterService(&LaptopService_ServiceDesc, srv)
 }
+
+func _LaptopService_RateLaptop_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(LaptopServiceServer).RateLaptop(&grpc.GenericServerStream[RateLaptopRequest, RateLaptopResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type LaptopService_RateLaptopServer = grpc.ClientStreamingServer[RateLaptopRequest, RateLaptopResponse]
 
 func _LaptopService_UploadImage_Handler(srv interface{}, stream grpc.ServerStream) error {
 	return srv.(LaptopServiceServer).UploadImage(&grpc.GenericServerStream[UploadImageRequest, UploadImageResponse]{ServerStream: stream})
@@ -181,6 +207,11 @@ var LaptopService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "RateLaptop",
+			Handler:       _LaptopService_RateLaptop_Handler,
+			ClientStreams: true,
+		},
 		{
 			StreamName:    "UploadImage",
 			Handler:       _LaptopService_UploadImage_Handler,

@@ -385,6 +385,118 @@ func (x *UploadImageResponse) GetSize() uint32 {
 	return 0
 }
 
+type RateLaptopRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LaptopId      string                 `protobuf:"bytes,1,opt,name=laptop_id,json=laptopId,proto3" json:"laptop_id,omitempty"`
+	Score         float64                `protobuf:"fixed64,2,opt,name=score,proto3" json:"score,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RateLaptopRequest) Reset() {
+	*x = RateLaptopRequest{}
+	mi := &file_laptop_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RateLaptopRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RateLaptopRequest) ProtoMessage() {}
+
+func (x *RateLaptopRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_laptop_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RateLaptopRequest.ProtoReflect.Descriptor instead.
+func (*RateLaptopRequest) Descriptor() ([]byte, []int) {
+	return file_laptop_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RateLaptopRequest) GetLaptopId() string {
+	if x != nil {
+		return x.LaptopId
+	}
+	return ""
+}
+
+func (x *RateLaptopRequest) GetScore() float64 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
+type RateLaptopResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	LaptopId      string                 `protobuf:"bytes,1,opt,name=laptop_id,json=laptopId,proto3" json:"laptop_id,omitempty"`
+	RateCount     uint32                 `protobuf:"varint,2,opt,name=rate_count,json=rateCount,proto3" json:"rate_count,omitempty"`
+	AverageScore  float64                `protobuf:"fixed64,3,opt,name=average_score,json=averageScore,proto3" json:"average_score,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RateLaptopResponse) Reset() {
+	*x = RateLaptopResponse{}
+	mi := &file_laptop_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RateLaptopResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RateLaptopResponse) ProtoMessage() {}
+
+func (x *RateLaptopResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_laptop_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RateLaptopResponse.ProtoReflect.Descriptor instead.
+func (*RateLaptopResponse) Descriptor() ([]byte, []int) {
+	return file_laptop_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RateLaptopResponse) GetLaptopId() string {
+	if x != nil {
+		return x.LaptopId
+	}
+	return ""
+}
+
+func (x *RateLaptopResponse) GetRateCount() uint32 {
+	if x != nil {
+		return x.RateCount
+	}
+	return 0
+}
+
+func (x *RateLaptopResponse) GetAverageScore() float64 {
+	if x != nil {
+		return x.AverageScore
+	}
+	return 0
+}
+
 var File_laptop_service_proto protoreflect.FileDescriptor
 
 const file_laptop_service_proto_rawDesc = "" +
@@ -409,8 +521,18 @@ const file_laptop_service_proto_rawDesc = "" +
 	"\x04data\"9\n" +
 	"\x13UploadImageResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\rR\x04size2\x83\x02\n" +
-	"\rLaptopService\x12N\n" +
+	"\x04size\x18\x02 \x01(\rR\x04size\"F\n" +
+	"\x11RateLaptopRequest\x12\x1b\n" +
+	"\tlaptop_id\x18\x01 \x01(\tR\blaptopId\x12\x14\n" +
+	"\x05score\x18\x02 \x01(\x01R\x05score\"u\n" +
+	"\x12RateLaptopResponse\x12\x1b\n" +
+	"\tlaptop_id\x18\x01 \x01(\tR\blaptopId\x12\x1d\n" +
+	"\n" +
+	"rate_count\x18\x02 \x01(\rR\trateCount\x12#\n" +
+	"\raverage_score\x18\x03 \x01(\x01R\faverageScore2\xd0\x02\n" +
+	"\rLaptopService\x12K\n" +
+	"\n" +
+	"RateLaptop\x12\x1c.processor.RateLaptopRequest\x1a\x1d.processor.RateLaptopResponse(\x01\x12N\n" +
 	"\vUploadImage\x12\x1d.processor.UploadImageRequest\x1a\x1e.processor.UploadImageResponse(\x01\x12O\n" +
 	"\fCreateLaptop\x12\x1e.processor.CreateLaptopRequest\x1a\x1f.processor.CreateLaptopResponse\x12Q\n" +
 	"\fSearchLaptop\x12\x1e.processor.SearchLaptopRequest\x1a\x1f.processor.SearchLaptopResponse0\x01B\x0fZ\rpb/;processorb\x06proto3"
@@ -427,7 +549,7 @@ func file_laptop_service_proto_rawDescGZIP() []byte {
 	return file_laptop_service_proto_rawDescData
 }
 
-var file_laptop_service_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_laptop_service_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_laptop_service_proto_goTypes = []any{
 	(*CreateLaptopRequest)(nil),  // 0: processor.CreateLaptopRequest
 	(*CreateLaptopResponse)(nil), // 1: processor.CreateLaptopResponse
@@ -436,25 +558,29 @@ var file_laptop_service_proto_goTypes = []any{
 	(*ImageInfo)(nil),            // 4: processor.ImageInfo
 	(*UploadImageRequest)(nil),   // 5: processor.UploadImageRequest
 	(*UploadImageResponse)(nil),  // 6: processor.UploadImageResponse
-	(*Laptop)(nil),               // 7: processor.Laptop
-	(*Filter)(nil),               // 8: processor.Filter
+	(*RateLaptopRequest)(nil),    // 7: processor.RateLaptopRequest
+	(*RateLaptopResponse)(nil),   // 8: processor.RateLaptopResponse
+	(*Laptop)(nil),               // 9: processor.Laptop
+	(*Filter)(nil),               // 10: processor.Filter
 }
 var file_laptop_service_proto_depIdxs = []int32{
-	7, // 0: processor.CreateLaptopRequest.laptop:type_name -> processor.Laptop
-	8, // 1: processor.SearchLaptopRequest.filter:type_name -> processor.Filter
-	7, // 2: processor.SearchLaptopResponse.laptop:type_name -> processor.Laptop
-	4, // 3: processor.UploadImageRequest.info:type_name -> processor.ImageInfo
-	5, // 4: processor.LaptopService.UploadImage:input_type -> processor.UploadImageRequest
-	0, // 5: processor.LaptopService.CreateLaptop:input_type -> processor.CreateLaptopRequest
-	2, // 6: processor.LaptopService.SearchLaptop:input_type -> processor.SearchLaptopRequest
-	6, // 7: processor.LaptopService.UploadImage:output_type -> processor.UploadImageResponse
-	1, // 8: processor.LaptopService.CreateLaptop:output_type -> processor.CreateLaptopResponse
-	3, // 9: processor.LaptopService.SearchLaptop:output_type -> processor.SearchLaptopResponse
-	7, // [7:10] is the sub-list for method output_type
-	4, // [4:7] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	9,  // 0: processor.CreateLaptopRequest.laptop:type_name -> processor.Laptop
+	10, // 1: processor.SearchLaptopRequest.filter:type_name -> processor.Filter
+	9,  // 2: processor.SearchLaptopResponse.laptop:type_name -> processor.Laptop
+	4,  // 3: processor.UploadImageRequest.info:type_name -> processor.ImageInfo
+	7,  // 4: processor.LaptopService.RateLaptop:input_type -> processor.RateLaptopRequest
+	5,  // 5: processor.LaptopService.UploadImage:input_type -> processor.UploadImageRequest
+	0,  // 6: processor.LaptopService.CreateLaptop:input_type -> processor.CreateLaptopRequest
+	2,  // 7: processor.LaptopService.SearchLaptop:input_type -> processor.SearchLaptopRequest
+	8,  // 8: processor.LaptopService.RateLaptop:output_type -> processor.RateLaptopResponse
+	6,  // 9: processor.LaptopService.UploadImage:output_type -> processor.UploadImageResponse
+	1,  // 10: processor.LaptopService.CreateLaptop:output_type -> processor.CreateLaptopResponse
+	3,  // 11: processor.LaptopService.SearchLaptop:output_type -> processor.SearchLaptopResponse
+	8,  // [8:12] is the sub-list for method output_type
+	4,  // [4:8] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_laptop_service_proto_init() }
@@ -474,7 +600,7 @@ func file_laptop_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_laptop_service_proto_rawDesc), len(file_laptop_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -27,7 +27,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	laptopServer := service.NewLaptopServer(store, imageStore)
+	ratingStore := service.NewInMemoryRatingStore()
+	laptopServer := service.NewLaptopServer(store, imageStore, ratingStore)
 
 	// Register service
 	pb.RegisterLaptopServiceServer(grpcServer, laptopServer)
