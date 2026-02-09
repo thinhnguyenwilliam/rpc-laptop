@@ -3,6 +3,7 @@ package service
 
 import (
 	"context"
+	"io"
 
 	"github.com/google/uuid"
 	pb "github.com/thinhnguyen/pc-book/pb"
@@ -13,14 +14,73 @@ import (
 // LaptopServer implements pb.LaptopServiceServer
 type LaptopServer struct {
 	pb.UnimplementedLaptopServiceServer
-	Store LaptopStore
+	store      LaptopStore
+	imageStore ImageStore
 }
 
 // NewLaptopServer creates a new LaptopServer
-func NewLaptopServer(store LaptopStore) *LaptopServer {
+func NewLaptopServer(store LaptopStore, imageStore ImageStore) *LaptopServer {
 	return &LaptopServer{
-		Store: store,
+		store:      store,
+		imageStore: imageStore,
 	}
+}
+
+var (
+	imageData []byte
+	imageInfo *pb.ImageInfo
+)
+
+func (server *LaptopServer) UploadImage(
+	stream pb.LaptopService_UploadImageServer,
+) error {
+
+	for {
+		req, err := stream.Recv()
+		if err == io.EOF {
+			// client finished sending
+			break
+		}
+		if err != nil {
+			return status.Errorf(codes.Unknown, "cannot receive stream: %v", err)
+		}
+
+		switch data := req.Data.(type) {
+
+		case *pb.UploadImageRequest_Info:
+			imageInfo = data.Info
+			if imageInfo.GetLaptopId() == "" {
+				return status.Error(codes.InvalidArgument, "laptop_id is required")
+			}
+
+		case *pb.UploadImageRequest_ChunkData:
+			imageData = append(imageData, data.ChunkData...)
+
+		default:
+			return status.Error(codes.InvalidArgument, "unknown data type")
+		}
+	}
+
+	if imageInfo == nil {
+		return status.Error(codes.InvalidArgument, "image info not provided")
+	}
+
+	// Save image to disk
+	imageID, err := server.imageStore.Save(
+		imageInfo.LaptopId,
+		imageInfo.ImageType,
+		imageData,
+	)
+	if err != nil {
+		return status.Errorf(codes.Internal, "cannot save image: %v", err)
+	}
+
+	res := &pb.UploadImageResponse{
+		Id:   imageID,
+		Size: uint32(len(imageData)),
+	}
+
+	return stream.SendAndClose(res)
 }
 
 // CreateLaptop creates a new laptop
@@ -54,7 +114,7 @@ func (s *LaptopServer) CreateLaptop(
 	}
 
 	// save to store
-	err := s.Store.Save(laptop)
+	err := s.store.Save(laptop)
 	if err != nil {
 		if err == ErrAlreadyExists {
 			return nil, status.Errorf(

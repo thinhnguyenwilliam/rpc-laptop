@@ -127,7 +127,7 @@ func (server *LaptopServer) SearchLaptop(
 	log.Printf("search laptop with filter: %+v", filter)
 
 	// Call Store.Search and stream results
-	err := server.Store.Search(filter, func(laptop *pb.Laptop) error {
+	err := server.store.Search(filter, func(laptop *pb.Laptop) error {
 		// Stop early if client cancels request
 		if err := stream.Context().Err(); err != nil {
 			return err

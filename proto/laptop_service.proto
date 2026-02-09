@@ -8,18 +8,13 @@ option go_package = "pb/;processor";
 import "laptop_message.proto";
 import "filter_message.proto";
 
-// CreateLaptopRequest contains the laptop information
-// that will be stored by the server.
 message CreateLaptopRequest {
   Laptop laptop = 1;
 }
 
-// CreateLaptopResponse contains the ID of the newly
-// created laptop.
 message CreateLaptopResponse {
   string id = 1;
 }
-
 
 message SearchLaptopRequest {
   Filter filter = 1;
@@ -29,13 +24,30 @@ message SearchLaptopResponse {
   Laptop laptop = 1;
 }
 
-// LaptopService defines all laptop-related RPCs.
+message ImageInfo {
+  string laptop_id = 1;
+  string image_type = 2;
+}
+
+message UploadImageRequest {
+  oneof data {
+    ImageInfo info = 1;
+    bytes chunk_data = 2;
+  }
+}
+
+message UploadImageResponse {
+  string id   = 1;
+  uint32 size = 2;
+}
+
 service LaptopService {
+  rpc UploadImage(stream UploadImageRequest)
+      returns (UploadImageResponse);
 
-  // CreateLaptop creates a new laptop and returns its unique ID.
-  rpc CreateLaptop (CreateLaptopRequest) returns (CreateLaptopResponse);
+  rpc CreateLaptop(CreateLaptopRequest)
+      returns (CreateLaptopResponse);
 
-  // SearchLaptop searches laptops by filter
-  rpc SearchLaptop (SearchLaptopRequest)
+  rpc SearchLaptop(SearchLaptopRequest)
       returns (stream SearchLaptopResponse);
 }

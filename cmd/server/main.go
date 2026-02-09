@@ -23,7 +23,11 @@ func main() {
 
 	// Init store + service
 	store := service.NewInMemoryLaptopStore()
-	laptopServer := service.NewLaptopServer(store)
+	imageStore, err := service.NewDiskImageStore("images")
+	if err != nil {
+		log.Fatal(err)
+	}
+	laptopServer := service.NewLaptopServer(store, imageStore)
 
 	// Register service
 	pb.RegisterLaptopServiceServer(grpcServer, laptopServer)

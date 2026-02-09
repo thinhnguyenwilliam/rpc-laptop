@@ -5,6 +5,8 @@ import (
 	"context"
 	"io"
 	"log"
+	"os"
+	"path/filepath"
 	"time"
 
 	"google.golang.org/grpc"
@@ -14,46 +16,141 @@ import (
 	"github.com/thinhnguyen/pc-book/sample"
 )
 
+const (
+	serverAddr = "dns:///localhost:50051"
+	timeout    = 5 * time.Second
+)
+
+const maxChunkSize = 1024 * 32 // 32 KB
+
+func uploadImage(
+	client pb.LaptopServiceClient,
+	laptopID string,
+	imagePath string,
+) {
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	stream, err := client.UploadImage(ctx)
+	if err != nil {
+		log.Fatalf("cannot upload image: %v", err)
+	}
+
+	// 1️⃣ Send image info
+	imageType := filepath.Ext(imagePath)[1:] // jpg / png
+
+	err = stream.Send(&pb.UploadImageRequest{
+		Data: &pb.UploadImageRequest_Info{
+			Info: &pb.ImageInfo{
+				LaptopId:  laptopID,
+				ImageType: imageType,
+			},
+		},
+	})
+	if err != nil {
+		log.Fatalf("cannot send image info: %v", err)
+	}
+
+	// 2️⃣ Send image chunks
+	file, err := os.Open(imagePath)
+	if err != nil {
+		log.Fatalf("cannot open image: %v", err)
+	}
+	defer file.Close()
+
+	buf := make([]byte, maxChunkSize)
+
+	for {
+		n, err := file.Read(buf)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			log.Fatalf("cannot read image: %v", err)
+		}
+
+		err = stream.Send(&pb.UploadImageRequest{
+			Data: &pb.UploadImageRequest_ChunkData{
+				ChunkData: buf[:n],
+			},
+		})
+		if err != nil {
+			log.Fatalf("cannot send chunk: %v", err)
+		}
+	}
+
+	// 3️⃣ Close stream and receive response
+	res, err := stream.CloseAndRecv()
+	if err != nil {
+		log.Fatalf("cannot receive response: %v", err)
+	}
+
+	log.Printf("🖼 uploaded image id=%s size=%d bytes", res.Id, res.Size)
+}
+
 func main() {
-	// Create gRPC client (modern API)
+	conn := newClientConn()
+	defer conn.Close()
+
+	client := pb.NewLaptopServiceClient(conn)
+
+	// 1️⃣ Create laptops and collect IDs
+	laptopIDs := createSampleLaptops(client, 20)
+
+	// 2️⃣ Upload image for first laptop
+	uploadImage(client, laptopIDs[0], "testdata/laptop.jpg")
+
+	// 3️⃣ Search laptops
+	searchLaptops(client)
+}
+
+func newClientConn() *grpc.ClientConn {
 	conn, err := grpc.NewClient(
-		"dns:///localhost:50051",
+		serverAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
 		log.Fatalf("cannot connect: %v", err)
 	}
-	defer conn.Close()
+	return conn
+}
 
-	client := pb.NewLaptopServiceClient(conn)
-
-	// --- Create sample laptop ---
-	laptop := sample.NewLaptop()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+func createSampleLaptops(client pb.LaptopServiceClient, count int) []string {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	resp, err := client.CreateLaptop(ctx, &pb.CreateLaptopRequest{
-		Laptop: laptop,
-	})
-	if err != nil {
-		log.Fatalf("CreateLaptop failed: %v", err)
+	ids := make([]string, 0, count)
+
+	for i := 0; i < count; i++ {
+		laptop := sample.NewLaptop()
+
+		resp, err := client.CreateLaptop(ctx, &pb.CreateLaptopRequest{
+			Laptop: laptop,
+		})
+		if err != nil {
+			log.Fatalf("CreateLaptop failed: %v", err)
+		}
+
+		log.Printf("✅ created laptop %d with ID: %s", i+1, resp.Id)
+		ids = append(ids, resp.Id)
 	}
 
-	log.Printf("✅ laptop created with ID: %s", resp.Id)
+	return ids
+}
 
-	// --- Search laptops (streaming) ---
-	searchFilter := &pb.Filter{
+func searchLaptops(client pb.LaptopServiceClient) {
+	filter := &pb.Filter{
 		MaxPriceUsd: 2000,
 		MinCpuCores: 4,
 		MinCpuGhz:   2.5,
 	}
 
-	searchCtx, searchCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer searchCancel()
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
 
-	stream, err := client.SearchLaptop(searchCtx, &pb.SearchLaptopRequest{
-		Filter: searchFilter,
+	stream, err := client.SearchLaptop(ctx, &pb.SearchLaptopRequest{
+		Filter: filter,
 	})
 	if err != nil {
 		log.Fatalf("SearchLaptop failed: %v", err)
@@ -71,15 +168,17 @@ func main() {
 			log.Fatalf("stream error: %v", err)
 		}
 
-		laptop := res.GetLaptop()
-		log.Printf(
-			"💻 ID=%s | CPU=%d cores %.2fGHz | RAM=%d %s | Price=%.2f USD",
-			laptop.Id,
-			laptop.Cpu.NumberCores,
-			laptop.Cpu.MinGhz,
-			laptop.Ram.Value,
-			laptop.Ram.Unit,
-			laptop.PriceUsd,
-		)
+		printLaptop(res.GetLaptop())
 	}
+}
+func printLaptop(laptop *pb.Laptop) {
+	log.Printf(
+		"💻 ID=%s | CPU=%d cores %.2fGHz | RAM=%d %s | Price=%.2f USD",
+		laptop.Id,
+		laptop.Cpu.NumberCores,
+		laptop.Cpu.MinGhz,
+		laptop.Ram.Value,
+		laptop.Ram.Unit,
+		laptop.PriceUsd,
+	)
 }

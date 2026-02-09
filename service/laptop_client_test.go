@@ -3,6 +3,7 @@ package service_test
 
 import (
 	"context"
+	"log"
 	"net"
 	"testing"
 
@@ -27,7 +28,12 @@ func startTestLaptopServer(t *testing.T) (*grpc.ClientConn, func()) {
 	grpcServer := grpc.NewServer()
 
 	store := service.NewInMemoryLaptopStore()
-	laptopServer := service.NewLaptopServer(store)
+	imageStore, err := service.NewDiskImageStore("images")
+	if err != nil {
+		log.Fatal(err)
+	}
+	laptopServer := service.NewLaptopServer(store, imageStore)
+
 	pb.RegisterLaptopServiceServer(grpcServer, laptopServer)
 
 	go func() {
