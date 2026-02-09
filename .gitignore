@@ -1,0 +1,70 @@
+# ======================
+# Go build artifacts
+# ======================
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.a
+
+# Binaries
+/bin/
+/dist/
+
+# Coverage
+coverage.out
+coverage*.out
+
+# ======================
+# Go workspace / cache
+# ======================
+/go.work
+/go.work.sum
+
+# ======================
+# Vendor (if not used)
+# ======================
+/vendor/
+
+# ======================
+# Protobuf generated files
+# (uncomment if you don't want to commit them)
+# ======================
+# *.pb.go
+# *_grpc.pb.go
+
+# ======================
+# IDE / Editor
+# ======================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ======================
+# OS files
+# ======================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ======================
+# Logs
+# ======================
+*.log
+
+# ======================
+# Environment variables
+# ======================
+.env
+.env.*
+
+# ======================
+# Temporary files
+# ======================
+tmp/
+temp/

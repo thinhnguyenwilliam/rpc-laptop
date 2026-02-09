@@ -1,0 +1,35 @@
+// pc-book\proto\memmory_mesaage.proto
+syntax = "proto3";
+
+package processor;
+
+option go_package = "pb/;processor";
+
+import "memory_message.proto";
+
+message GPU {
+  string brand = 1;
+  string name  = 2;
+
+  double min_ghz = 3;
+  double max_ghz = 4;
+
+  Memory memory = 5;
+}
+
+
+
+// CPU message
+message CPU {
+  // Brand of CPU
+  string brand = 1;
+
+  // Name of the CPU
+  string name = 2;
+
+  uint32 number_cores   = 3;
+  uint32 number_threads = 4;
+
+  double min_ghz = 5;
+  double max_ghz = 6;
+}

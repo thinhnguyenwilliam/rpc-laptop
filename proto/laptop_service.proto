@@ -1,0 +1,27 @@
+// pc-book/proto/laptop_service.proto
+syntax = "proto3";
+
+package processor;
+
+option go_package = "pb/;processor";
+
+import "laptop_message.proto";
+
+// CreateLaptopRequest contains the laptop information
+// that will be stored by the server.
+message CreateLaptopRequest {
+  Laptop laptop = 1;
+}
+
+// CreateLaptopResponse contains the ID of the newly
+// created laptop.
+message CreateLaptopResponse {
+  string id = 1;
+}
+
+// LaptopService defines all laptop-related RPCs.
+service LaptopService {
+
+  // CreateLaptop creates a new laptop and returns its unique ID.
+  rpc CreateLaptop (CreateLaptopRequest) returns (CreateLaptopResponse);
+}
