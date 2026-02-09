@@ -1,0 +1,15 @@
+-- Start Evans (with your server)-- 
+evans -r -p 50051
+
+
+-- List services--
+show service
+
+-- --
+show package
+package processor
+show service
+show message
+service LaptopService
+desc CreateLaptopRequest
+

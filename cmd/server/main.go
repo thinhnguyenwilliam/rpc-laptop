@@ -7,8 +7,10 @@ import (
 
 	"google.golang.org/grpc"
 
+	"github.com/thinhnguyen/pc-book/interceptor"
 	pb "github.com/thinhnguyen/pc-book/pb"
 	"github.com/thinhnguyen/pc-book/service"
+	"google.golang.org/grpc/reflection"
 )
 
 func main() {
@@ -19,7 +21,17 @@ func main() {
 	}
 
 	// Create gRPC server
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.ChainStreamInterceptor(
+			interceptor.StreamLoggingInterceptor,
+			interceptor.StreamMessageInterceptor,
+			//interceptor.StreamAuthInterceptor,
+		),
+		grpc.ChainUnaryInterceptor(
+			interceptor.UnaryLoggingInterceptor,
+			//interceptor.UnaryAuthInterceptor,
+		),
+	)
 
 	// Init store + service
 	store := service.NewInMemoryLaptopStore()
@@ -32,6 +44,9 @@ func main() {
 
 	// Register service
 	pb.RegisterLaptopServiceServer(grpcServer, laptopServer)
+
+	// ✅ Enable gRPC reflection
+	reflection.Register(grpcServer)
 
 	log.Println("🚀 gRPC server listening on :50051")
 	if err := grpcServer.Serve(lis); err != nil {
