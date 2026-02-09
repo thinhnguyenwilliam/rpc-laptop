@@ -6,6 +6,7 @@ package processor;
 option go_package = "pb/;processor";
 
 import "laptop_message.proto";
+import "filter_message.proto";
 
 // CreateLaptopRequest contains the laptop information
 // that will be stored by the server.
@@ -19,9 +20,22 @@ message CreateLaptopResponse {
   string id = 1;
 }
 
+
+message SearchLaptopRequest {
+  Filter filter = 1;
+}
+
+message SearchLaptopResponse {
+  Laptop laptop = 1;
+}
+
 // LaptopService defines all laptop-related RPCs.
 service LaptopService {
 
   // CreateLaptop creates a new laptop and returns its unique ID.
   rpc CreateLaptop (CreateLaptopRequest) returns (CreateLaptopResponse);
+
+  // SearchLaptop searches laptops by filter
+  rpc SearchLaptop (SearchLaptopRequest)
+      returns (stream SearchLaptopResponse);
 }
