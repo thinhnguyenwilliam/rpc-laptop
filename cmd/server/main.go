@@ -4,6 +4,7 @@ package main
 import (
 	"log"
 	"net"
+	"time"
 
 	"google.golang.org/grpc"
 
@@ -20,18 +21,11 @@ func main() {
 		log.Fatalf("cannot listen: %v", err)
 	}
 
-	// Create gRPC server
-	grpcServer := grpc.NewServer(
-		grpc.ChainStreamInterceptor(
-			interceptor.StreamLoggingInterceptor,
-			interceptor.StreamMessageInterceptor,
-			//interceptor.StreamAuthInterceptor,
-		),
-		grpc.ChainUnaryInterceptor(
-			interceptor.UnaryLoggingInterceptor,
-			//interceptor.UnaryAuthInterceptor,
-		),
-	)
+	accessibleRoles := map[string][]string{
+		"/processor.LaptopService/CreateLaptop": {"admin"},
+		"/processor.LaptopService/RateLaptop":   {"user", "admin"},
+		"/processor.LaptopService/UploadImage":  {"admin"},
+	}
 
 	// Init store + service
 	store := service.NewInMemoryLaptopStore()
@@ -42,7 +36,32 @@ func main() {
 	ratingStore := service.NewInMemoryRatingStore()
 	laptopServer := service.NewLaptopServer(store, imageStore, ratingStore)
 
+	userStore := service.NewInMemoryUserStore()
+	if err := service.SeedUsers(userStore); err != nil {
+		log.Fatal(err)
+	}
+	jwtManager := service.NewJWTManager("secret-key", time.Hour)
+	authServer := service.NewAuthServer(userStore, jwtManager)
+
+	authInterceptor := service.NewAuthInterceptor(jwtManager, accessibleRoles)
+
+	// Create gRPC server
+	// Order matters: Logging first, Auth second
+	grpcServer := grpc.NewServer(
+		grpc.ChainStreamInterceptor(
+			interceptor.StreamLoggingInterceptor,
+			interceptor.StreamMessageInterceptor,
+			//interceptor.StreamAuthInterceptor,
+		),
+		grpc.ChainUnaryInterceptor(
+			interceptor.UnaryLoggingInterceptor,
+			authInterceptor.Unary(),
+			//interceptor.UnaryAuthInterceptor,
+		),
+	)
+
 	// Register service
+	pb.RegisterAuthServiceServer(grpcServer, authServer)
 	pb.RegisterLaptopServiceServer(grpcServer, laptopServer)
 
 	// ✅ Enable gRPC reflection

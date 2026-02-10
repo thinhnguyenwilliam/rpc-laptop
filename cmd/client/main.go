@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
+	"github.com/thinhnguyen/pc-book/client"
 	pb "github.com/thinhnguyen/pc-book/pb"
 	"github.com/thinhnguyen/pc-book/sample"
 )
@@ -149,13 +150,51 @@ func rateLaptop(client pb.LaptopServiceClient, laptopID string) {
 }
 
 func newClientConn() *grpc.ClientConn {
-	conn, err := grpc.NewClient(
+	// 1️⃣ base connection (NO interceptor)
+	baseConn, err := grpc.Dial(
 		serverAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
 		log.Fatalf("cannot connect: %v", err)
 	}
+
+	// 2️⃣ auth client
+	authService := pb.NewAuthServiceClient(baseConn)
+	authClient := client.NewAuthClient(
+		authService,
+		"admin",     // username
+		"secret123", // password
+	)
+
+	// 3️⃣ protected methods
+	authMethods := map[string]bool{
+		"/pb.LaptopService/CreateLaptop": true,
+		"/pb.LaptopService/UploadImage":  true,
+		"/pb.LaptopService/RateLaptop":   true,
+	}
+
+	// 4️⃣ auth interceptor
+	authInterceptor, err := client.NewAuthInterceptor(
+		authClient,
+		authMethods,
+		30*time.Minute,
+	)
+	if err != nil {
+		log.Fatalf("cannot create auth interceptor: %v", err)
+	}
+
+	// 5️⃣ final connection WITH interceptor
+	conn, err := grpc.Dial(
+		serverAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(authInterceptor.Unary()),
+		grpc.WithStreamInterceptor(authInterceptor.Stream()),
+	)
+	if err != nil {
+		log.Fatalf("cannot connect: %v", err)
+	}
+
 	return conn
 }
 

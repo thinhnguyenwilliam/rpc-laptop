@@ -11,5 +11,6 @@ package processor
 show service
 show message
 service LaptopService
+call Login
 desc CreateLaptopRequest
 
