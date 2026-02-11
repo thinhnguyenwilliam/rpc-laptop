@@ -2,8 +2,11 @@
 package main
 
 import (
+	"crypto/tls"
+	"crypto/x509"
 	"log"
 	"net"
+	"os"
 	"time"
 
 	"google.golang.org/grpc"
@@ -11,11 +14,43 @@ import (
 	"github.com/thinhnguyen/pc-book/interceptor"
 	pb "github.com/thinhnguyen/pc-book/pb"
 	"github.com/thinhnguyen/pc-book/service"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 )
 
+func loadTLSCredentials() (credentials.TransportCredentials, error) {
+	// Load server certificate & key
+	serverCert, err := tls.LoadX509KeyPair(
+		"cert/server-cert.pem",
+		"cert/server-key.pem",
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// Load CA certificate
+	pemServerCA, err := os.ReadFile("cert/ca.pem")
+	if err != nil {
+		return nil, err
+	}
+
+	certPool := x509.NewCertPool()
+	if !certPool.AppendCertsFromPEM(pemServerCA) {
+		return nil, err
+	}
+
+	// TLS configuration
+	config := &tls.Config{
+		Certificates: []tls.Certificate{serverCert},
+		ClientAuth:   tls.NoClientCert, // or tls.RequireAndVerifyClientCert
+		ClientCAs:    certPool,
+	}
+
+	return credentials.NewTLS(config), nil
+}
+
 func main() {
-	// Create TCP listener
+	// Create TCP listenerx
 	lis, err := net.Listen("tcp", ":50051")
 	if err != nil {
 		log.Fatalf("cannot listen: %v", err)
@@ -45,9 +80,15 @@ func main() {
 
 	authInterceptor := service.NewAuthInterceptor(jwtManager, accessibleRoles)
 
+	tlsCreds, err := loadTLSCredentials()
+	if err != nil {
+		log.Fatalf("cannot load TLS credentials: %v", err)
+	}
+
 	// Create gRPC server
 	// Order matters: Logging first, Auth second
 	grpcServer := grpc.NewServer(
+		grpc.Creds(tlsCreds),
 		grpc.ChainStreamInterceptor(
 			interceptor.StreamLoggingInterceptor,
 			interceptor.StreamMessageInterceptor,

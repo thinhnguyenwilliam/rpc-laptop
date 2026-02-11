@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"io"
 	"log"
 	"os"
@@ -10,7 +12,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 
 	"github.com/thinhnguyen/pc-book/client"
 	pb "github.com/thinhnguyen/pc-book/pb"
@@ -23,6 +25,80 @@ const (
 )
 
 const maxChunkSize = 1024 * 32 // 32 KB
+
+func loadTLSCredentials() (credentials.TransportCredentials, error) {
+	// Load CA certificate
+	pemServerCA, err := os.ReadFile("cert/ca.pem")
+	if err != nil {
+		return nil, err
+	}
+
+	certPool := x509.NewCertPool()
+	if !certPool.AppendCertsFromPEM(pemServerCA) {
+		return nil, err
+	}
+
+	config := &tls.Config{
+		RootCAs:    certPool,
+		ServerName: "localhost", // MUST match SAN
+	}
+
+	return credentials.NewTLS(config), nil
+}
+
+func newClientConn() *grpc.ClientConn {
+	tlsCreds, err := loadTLSCredentials()
+	if err != nil {
+		log.Fatalf("cannot load TLS credentials: %v", err)
+	}
+
+	// 1️⃣ base connection (NO interceptor)
+	baseConn, err := grpc.Dial(
+		serverAddr,
+		grpc.WithTransportCredentials(tlsCreds),
+	)
+	if err != nil {
+		log.Fatalf("cannot connect: %v", err)
+	}
+
+	// 2️⃣ auth client
+	authService := pb.NewAuthServiceClient(baseConn)
+	authClient := client.NewAuthClient(
+		authService,
+		"admin",     // username
+		"secret123", // password
+	)
+
+	// 3️⃣ protected methods
+	authMethods := map[string]bool{
+		"/pb.LaptopService/CreateLaptop": true,
+		"/pb.LaptopService/UploadImage":  true,
+		"/pb.LaptopService/RateLaptop":   true,
+	}
+
+	// 4️⃣ auth interceptor
+	authInterceptor, err := client.NewAuthInterceptor(
+		authClient,
+		authMethods,
+		30*time.Minute,
+	)
+	if err != nil {
+		log.Fatalf("cannot create auth interceptor: %v", err)
+	}
+
+	// 5️⃣ final connection WITH interceptor
+	conn, err := grpc.Dial(
+		serverAddr,
+		grpc.WithTransportCredentials(tlsCreds),
+		grpc.WithUnaryInterceptor(authInterceptor.Unary()),
+		grpc.WithStreamInterceptor(authInterceptor.Stream()),
+	)
+	if err != nil {
+		log.Fatalf("cannot connect: %v", err)
+	}
+
+	return conn
+}
 
 func uploadImage(
 	client pb.LaptopServiceClient,
@@ -147,55 +223,6 @@ func rateLaptop(client pb.LaptopServiceClient, laptopID string) {
 		resp.RateCount,
 		resp.AverageScore,
 	)
-}
-
-func newClientConn() *grpc.ClientConn {
-	// 1️⃣ base connection (NO interceptor)
-	baseConn, err := grpc.Dial(
-		serverAddr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-	)
-	if err != nil {
-		log.Fatalf("cannot connect: %v", err)
-	}
-
-	// 2️⃣ auth client
-	authService := pb.NewAuthServiceClient(baseConn)
-	authClient := client.NewAuthClient(
-		authService,
-		"admin",     // username
-		"secret123", // password
-	)
-
-	// 3️⃣ protected methods
-	authMethods := map[string]bool{
-		"/pb.LaptopService/CreateLaptop": true,
-		"/pb.LaptopService/UploadImage":  true,
-		"/pb.LaptopService/RateLaptop":   true,
-	}
-
-	// 4️⃣ auth interceptor
-	authInterceptor, err := client.NewAuthInterceptor(
-		authClient,
-		authMethods,
-		30*time.Minute,
-	)
-	if err != nil {
-		log.Fatalf("cannot create auth interceptor: %v", err)
-	}
-
-	// 5️⃣ final connection WITH interceptor
-	conn, err := grpc.Dial(
-		serverAddr,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(authInterceptor.Unary()),
-		grpc.WithStreamInterceptor(authInterceptor.Stream()),
-	)
-	if err != nil {
-		log.Fatalf("cannot connect: %v", err)
-	}
-
-	return conn
 }
 
 func createSampleLaptops(client pb.LaptopServiceClient, count int) []string {
