@@ -9,6 +9,7 @@ import (
 
 	"github.com/jinzhu/copier"
 	pb "github.com/thinhnguyen/pc-book/pb"
+	"gorm.io/gorm"
 )
 
 // LaptopStore defines storage behavior
@@ -19,6 +20,14 @@ type LaptopStore interface {
 		filter *pb.Filter,
 		found func(laptop *pb.Laptop) error,
 	) error
+}
+
+type DBLaptopStore struct {
+	db *gorm.DB
+}
+
+func NewDBLaptopStore(db *gorm.DB) *DBLaptopStore {
+	return &DBLaptopStore{db: db}
 }
 
 // ErrAlreadyExists is returned when laptop ID already exists
